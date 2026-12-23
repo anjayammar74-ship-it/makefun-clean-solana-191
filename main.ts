@@ -1,3 +1,5 @@
+// Strategy summary: hold only symbols passing EMA + momentum trend gates,
+// sized by momentum/volatility within gross and per-symbol caps.
 // Clean Hourly Solana paper-trading bot for make.fun bars-replay/v1.
 // Strategy "Six-Hour Trend Gate": a small 3%-per-symbol probe on the first
 // bar, then a rebalance every 6 hourly bars (twice as often as a 12h
@@ -17,6 +19,7 @@ const REBALANCE_EVERY = 6; // bars (hours) between rebalances
 const MOMENTUM_FLOOR = 0.005; // blended momentum must exceed +0.5%
 const EMA_SPAN = 18; // trend gate: close must exceed this EMA
 const GROSS_CAP = 0.8; // never more than 80% invested
+const GROSS_BASE = 0.25; // gross budget floor before per-symbol scaling
 const SYMBOL_CAP = 0.2; // per-symbol cap, under the 25% harness cap
 const HARD_STOP = -0.03; // exit 3% below cost
 const TRAIL_STOP = -0.04; // exit 4% below peak close since entry
@@ -124,7 +127,7 @@ function onBatch(state: BarsState, batch: Batch): OrderInput[] {
     if (w > 0) weights.set(symbol, w);
   }
   // Gross budget grows with how many symbols qualify, capped at 80%.
-  const gross = Math.min(GROSS_CAP, 0.25 + 0.11 * weights.size);
+  const gross = Math.min(GROSS_CAP, GROSS_BASE + 0.11 * weights.size);
   const totalWeight = [...weights.values()].reduce((a, b) => a + b, 0);
   const minTrade = (state.equity * MIN_TRADE_BPS) / 10000n;
   let cashLeft = state.cash;
